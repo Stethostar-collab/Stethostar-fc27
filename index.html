@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>STETHOSTAR FC 27</title>
+<style>
+:root{--lime:#c7ff38;--dark:#07110e;--panel:#101e18;--muted:#9bb0a4}
+*{box-sizing:border-box}body{margin:0;background:#050b08;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;background:#0a2918}
+#top{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#07110edb;border:1px solid #ffffff24;border-radius:16px;padding:9px 15px;z-index:3;backdrop-filter:blur(10px);min-width:280px;justify-content:center}
+.team{font-size:11px;font-weight:800;letter-spacing:1px;color:#d9e8de}.score{font-size:24px;font-weight:900;color:var(--lime);letter-spacing:2px}.clock{font-size:12px;color:#c3d5ca;border-left:1px solid #ffffff30;padding-left:12px}
+#brand{position:fixed;left:14px;top:14px;color:#d9f6df;font-size:12px;font-weight:900;letter-spacing:2px;z-index:2;text-shadow:0 2px 8px #000}#brand span{color:var(--lime)}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#06100ceF,#06100c99),radial-gradient(ellipse at 50% 20%,#245c37,#06100c);z-index:10;padding:20px}
+.card{width:min(460px,94vw);padding:28px;border:1px solid #ffffff24;border-radius:24px;background:#0b1712ed;box-shadow:0 25px 80px #0009;text-align:center}
+.logo{font-size:clamp(34px,9vw,58px);font-weight:1000;letter-spacing:-3px;line-height:.95}.logo b{color:var(--lime)}.sub{color:#a9c0b2;letter-spacing:3px;font-size:10px;margin:12px 0 24px}
+button{border:0;border-radius:12px;padding:14px 20px;font-weight:900;letter-spacing:1px;background:var(--lime);color:#102016;cursor:pointer;font-size:13px}
+button.secondary{background:#20362a;color:#e5f3e9;border:1px solid #ffffff20}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}.help{font-size:11px;line-height:1.7;color:#9bb0a4;margin-top:18px}
+#pause{position:fixed;right:14px;top:14px;z-index:4;background:#07110ecc;color:#fff;border:1px solid #ffffff30;padding:9px 12px;border-radius:10px;font-size:11px}
+#bottom{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:3;color:#d7e6dc;background:#07110ebd;border:1px solid #ffffff20;border-radius:12px;padding:8px 12px;font-size:10px;letter-spacing:.5px;white-space:nowrap}
+#controls{position:fixed;bottom:22px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:end;z-index:4;pointer-events:none}
+.pad{width:124px;height:124px;position:relative;pointer-events:auto;opacity:.8}
+.key{position:absolute;width:42px;height:42px;border-radius:12px;background:#10251bd9;border:1px solid #baff704d;color:#eaffdc;display:grid;place-items:center;font-weight:900;user-select:none}
+#up{left:41px;top:0}#down{left:41px;bottom:0}#left{left:0;top:41px}#right{right:0;top:41px}
+.actions{display:flex;gap:9px;pointer-events:auto;align-items:end}.act{width:57px;height:57px;border-radius:50%;background:#c7ff38e8;color:#122116;border:3px solid #eaffb3;font-size:10px;box-shadow:0 5px 18px #0008}.act.alt{width:48px;height:48px;background:#193d2bdc;color:#fff;border:1px solid #ffffff55}
+@media(min-width:800px){#controls{opacity:.8}.pad{width:140px;height:140px}.key{width:48px;height:48px}#up{left:46px}#down{left:46px}#left{top:46px}#right{top:46px}}
+.hidden{display:none!important}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="brand">STETHOSTAR <span>FC 27</span></div>
+<div id="top"><div class="team">STETHOSTAR</div><div class="score" id="score">0 - 0</div><div class="team">RIVALS</div><div class="clock" id="clock">00:00</div></div>
+<button id="pause">Ⅱ PAUSE</button>
+<div id="bottom">WASD / ARROWS TO MOVE · SPACE TO SHOOT · SHIFT TO SPRINT</div>
+<div id="controls"><div class="pad"><div class="key" id="up">▲</div><div class="key" id="down">▼</div><div class="key" id="left">◀</div><div class="key" id="right">▶</div></div><div class="actions"><button class="act alt" id="pass">PASS</button><button class="act" id="shoot">SHOOT</button><button class="act alt" id="sprint">SPRINT</button></div></div>
+<div id="menu"><div class="card"><div class="logo">STETHOSTAR<br><b>FC 27</b></div><div class="sub">THE BEAUTIFUL GAME · ARCADE EDITION</div><div style="color:#e5f3e9;font-size:13px;margin-bottom:18px">Take control. Create chances. Score goals.</div><div class="row"><button id="play">KICK OFF</button><button class="secondary" id="how">HOW TO PLAY</button></div><div class="help" id="instructions">Single-player match · 5-minute match clock<br>Move your selected player, pass to teammates and shoot at goal.<br>Desktop: WASD / arrows, Space to shoot, E to pass, Shift to sprint.<br>Mobile: use the on-screen controls.</div><div class="help">A fan-made arcade football experience. Not affiliated with EA SPORTS FC.</div></div></div>
+<script>
+(function(){
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,scale=1,playing=false,paused=false,ended=false,time=0,last=0,score=[0,0],keys={},touch={},message='',messageTime=0;
+const field={x:0,y:0,w:0,h:0};let players=[],ball={x:0,y:0,vx:0,vy:0,owner:null},selected=0,aiTimer=0;
+function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';scale=devicePixelRatio;field.x=W*.07;field.y=H*.09;field.w=W*.86;field.h=H*.82}
+addEventListener('resize',resize);resize();
+function makePlayer(team,num,x,y){return {team,num,x,y,vx:0,vy:0,r:Math.max(9,W*.009),speed:W*.22,homeX:x,homeY:y,stamina:100}}
+function setup(){players=[];let cx=W/2,cy=H/2;let ours=[[.18,.5],[.31,.25],[.31,.43],[.31,.58],[.31,.76],[.48,.34],[.49,.66],[.63,.24],[.66,.5],[.63,.76],[.82,.5]];let theirs=[[.82,.5],[.69,.25],[.69,.43],[.69,.58],[.69,.76],[.52,.34],[.51,.66],[.37,.24],[.34,.5],[.37,.76],[.18,.5]];
+ours.forEach((p,i)=>players.push(makePlayer(0,i,field.x+p[0]*field.w,field.y+p[1]*field.h)));theirs.forEach((p,i)=>players.push(makePlayer(1,i,field.x+p[0]*field.w,field.y+p[1]*field.h)));
+selected=9;ball={x:cx,y:cy,vx:0,vy:0,owner:players[selected]};players[selected].x=cx-20;players[selected].y=cy;score=[0,0];time=0;ended=false;updateHud()}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function say(s){message=s;messageTime=2}
+function nearest(team){let best=null,d=1e9;players.forEach(p=>{if(p.team===team){let q=dist(p,ball);if(q<d){d=q;best=p}}});return best}
+function pass(){if(!playing||paused)return;let p=ball.owner;if(!p||p.team!==0)return;let target=null,best=-1e9;players.forEach(q=>{if(q.team===0&&q!==p){let forward=(q.x-p.x);let value=forward*.6-dist(p,q)*.15;if(value>best){best=value;target=q}}});if(target){let dx=target.x-p.x,dy=target.y-p.y,l=Math.hypot(dx,dy)||1;ball.owner=null;ball.x=p.x;ball.y=p.y;ball.vx=dx/l*W*.65;ball.vy=dy/l*W*.65;say('PASS!')}}
+function shoot(){if(!playing||paused)return;let p=ball.owner;if(!p||p.team!==0)return;let goalX=field.x+field.w+35,dx=goalX-p.x,dy=H/2-p.y,l=Math.hypot(dx,dy)||1;ball.owner=null;ball.x=p.x;ball.y=p.y;ball.vx=dx/l*W*1.05;ball.vy=dy/l*W*.42;say('SHOT!')}
+function input(){let x=(keys.ArrowRight||keys.d||touch.right?1:0)-(keys.ArrowLeft||keys.a||touch.left?1:0),y=(keys.ArrowDown||keys.s||touch.down?1:0)-(keys.ArrowUp||keys.w||touch.up?1:0);let p=players[selected];if(p){let l=Math.hypot(x,y)||1,boost=keys.Shift||touch.sprint?1.45:1;p.vx=x/l*p.speed*boost;p.vy=y/l*p.speed*boost;if(x||y){p.x+=p.vx/60;p.y+=p.vy/60;if(ball.owner===p){ball.x=p.x+Math.sign(x||1)*p.r*.8;ball.y=p.y+p.r*.25}}}}
+function update(dt){if(!playing||paused||ended)return;time+=dt;if(time>=300){ended=true;playing=false;document.getElementById('menu').classList.remove('hidden');document.querySelector('.logo').innerHTML='FULL<br><b>TIME</b>';document.querySelector('.sub').textContent='FINAL SCORE '+score[0]+' - '+score[1];document.getElementById('play').textContent='PLAY AGAIN';return}
+input();let user=players[selected],op=nearest(1),ally=nearest(0);
+players.forEach(p=>{if(p.team===1){let target=ball.owner&&ball.owner.team===0?ball.owner:ball;let dx=target.x-p.x,dy=target.y-p.y,l=Math.hypot(dx,dy)||1;let speed=p.speed*.58;p.x+=dx/l*speed*dt;p.y+=dy/l*speed*dt}else if(p!==user&&p!==ball.owner){let dx=p.homeX-p.x,dy=p.homeY-p.y;p.x+=dx*dt*.7;p.y+=dy*dt*.7}
+p.x=clamp(p.x,field.x+12,field.x+field.w-12);p.y=clamp(p.y,field.y+12,field.y+field.h-12)});
+if(ball.owner){let p=ball.owner;ball.x=p.x+(p.team===0?12:-12);ball.y=p.y+5; if(p.team===1){aiTimer+=dt;if(aiTimer>1.3){aiTimer=0;let gx=field.x-30,dx=gx-p.x,dy=H/2-p.y,l=Math.hypot(dx,dy)||1;ball.owner=null;ball.vx=dx/l*W*.78;ball.vy=dy/l*W*.22}}}
+else{ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;let friction=Math.pow(.985,dt*60);ball.vx*=friction;ball.vy*=friction;if(ball.y<field.y+7||ball.y>field.y+field.h-7)ball.vy*=-.8;
+if(ball.x>field.x+field.w+18){if(Math.abs(ball.y-H/2)<H*.17){score[0]++;kickoff(0)}else{ball.x=field.x+field.w-12;ball.vx*=-.6}}
+if(ball.x<field.x-18){if(Math.abs(ball.y-H/2)<H*.17){score[1]++;kickoff(1)}else{ball.x=field.x+12;ball.vx*=-.6}}
+let candidate=nearest(ball.x< W/2?0:1);if(candidate&&dist(candidate,ball)<candidate.r+8&&Math.hypot(ball.vx,ball.vy)<W*.55){ball.owner=candidate;ball.vx=ball.vy=0;if(candidate.team===0){selected=candidate.num;say('BALL WON')}}}
+if(messageTime>0)messageTime-=dt;updateHud()}
+function kickoff(team){setupPositionsOnly();let p=players[team===0?9:20];ball={x:W/2,y:H/2,vx:0,vy:0,owner:p};say(team===0?'GOAL! STETHOSTAR':'OPPONENT SCORES');updateHud()}
+function setupPositionsOnly(){players.forEach(p=>{p.x=p.homeX;p.y=p.homeY})}
+function updateHud(){document.getElementById('score').textContent=score[0]+' - '+score[1];let s=Math.floor(time);document.getElementById('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function drawField(){let x=field.x,y=field.y,w=field.w,h=field.h;ctx.fillStyle='#0b321c';ctx.fillRect(0,0,W,H);ctx.fillStyle='#176332';ctx.fillRect(x,y,w,h);for(let i=0;i<10;i++){ctx.fillStyle=i%2?'#ffffff08':'#001b0b0a';ctx.fillRect(x+i*w/10,y,w/10,h)}
+ctx.strokeStyle='#d8f5dcaa';ctx.lineWidth=Math.max(2,W*.0015);ctx.strokeRect(x,y,w,h);ctx.beginPath();ctx.moveTo(W/2,y);ctx.lineTo(W/2,y+h);ctx.stroke();ctx.beginPath();ctx.arc(W/2,H/2,h*.12,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#eaffdd';ctx.beginPath();ctx.arc(W/2,H/2,4,0,7);ctx.fill();
+ctx.strokeRect(x,y+h*.28,w*.16,h*.44);ctx.strokeRect(x+w*.84,y+h*.28,w*.16,h*.44);ctx.strokeRect(x,y+h*.39,w*.06,h*.22);ctx.strokeRect(x+w*.94,y+h*.39,w*.06,h*.22);
+ctx.fillStyle='#d8f5dc';ctx.fillRect(x-12,H/2-h*.17,12,h*.34);ctx.fillRect(x+w,H/2-h*.17,12,h*.34)}
+function draw(){ctx.clearRect(0,0,W,H);drawField();players.forEach(p=>{ctx.beginPath();ctx.ellipse(p.x,p.y+p.r*.65,p.r*.8,p.r*.35,0,0,7);ctx.fillStyle='#00100888';ctx.fill();ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fillStyle=p.team===0?'#d5ff4d':'#e9f1f5';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=p.team===0?'#476b12':'#697c87';ctx.stroke();ctx.fillStyle='#13251b';ctx.font='bold '+Math.max(9,p.r*.85)+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(p.num+1),p.x,p.y);if(p.team===0&&p.num===selected){ctx.beginPath();ctx.arc(p.x,p.y,p.r+6,0,7);ctx.strokeStyle='#d4ff3f';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.moveTo(p.x,p.y-p.r-12);ctx.lineTo(p.x-5,p.y-p.r-20);ctx.lineTo(p.x+5,p.y-p.r-20);ctx.closePath();ctx.fillStyle='#d4ff3f';ctx.fill()}});ctx.beginPath();ctx.arc(ball.x,ball.y,Math.max(5,W*.006),0,7);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#222';ctx.lineWidth=1.5;ctx.stroke();if(messageTime>0){ctx.font='900 '+Math.max(18,W*.027)+'px Arial';ctx.textAlign='center';ctx.fillStyle='#d5ff4d';ctx.shadowColor='#000';ctx.shadowBlur=12;ctx.fillText(message,W/2,H*.22);ctx.shadowBlur=0}
+if(!playing){ctx.fillStyle='#0004';ctx.fillRect(0,0,W,H)}}
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+document.getElementById('play').onclick=()=>{document.getElementById('menu').classList.add('hidden');document.querySelector('.logo').innerHTML='STETHOSTAR<br><b>FC 27</b>';document.querySelector('.sub').textContent='THE BEAUTIFUL GAME · ARCADE EDITION';document.getElementById('play').textContent='KICK OFF';setup();playing=true;paused=false};
+document.getElementById('how').onclick=()=>{document.getElementById('instructions').textContent='Move with WASD / arrow keys. Pass with E. Shoot with Space. Hold Shift to sprint. On mobile, use the on-screen controls. Defend, win the ball and score before full time.'};
+document.getElementById('pause').onclick=()=>{if(!playing)return;paused=!paused;document.getElementById('pause').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';say(paused?'PAUSED':'PLAY ON')};
+document.getElementById('pass').onclick=pass;document.getElementById('shoot').onclick=shoot;
+['up','down','left','right'].forEach(k=>{let el=document.getElementById(k),name=k;el.addEventListener('pointerdown',e=>{e.preventDefault();touch[name]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>touch[name]=false))});
+document.getElementById('sprint').onpointerdown=()=>touch.sprint=true;document.getElementById('sprint').onpointerup=()=>touch.sprint=false;
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();shoot()}if(e.key==='e'||e.key==='E')pass();if(e.key==='Escape'&&playing){paused=!paused}});addEventListener('keyup',e=>keys[e.key]=false);
+setup();requestAnimationFrame(loop);
+})();
+</script></body></html>
